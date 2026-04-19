@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { @apply bg-[#060B18] text-gray-100; }
+  body { @apply antialiased; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0B1121; }
+  ::-webkit-scrollbar-thumb { background: #1a2235; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #243049; }
+}
+
+@layer utilities {
+  .font-heading { font-family: 'Fraunces', serif; }
+  .font-mono { font-family: 'DM Mono', monospace; }
+}

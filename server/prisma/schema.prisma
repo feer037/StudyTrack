@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("student") // student | teacher
+  avatarColor String @default("#6366f1")
+  createdAt DateTime @default(now())
+
+  sessions             StudySession[]
+  subjects             Subject[]
+  sentNotifications    Notification[]
+  receivedNotifications NotificationRecipient[]
+  forumPosts           ForumPost[]
+  forumReplies         ForumReply[]
+  sentMessages         DirectMessage[] @relation("SentMessages")
+  receivedMessages     DirectMessage[] @relation("ReceivedMessages")
+  teacherClassrooms    Classroom[]     @relation("TeacherClassrooms")
+  classroomMemberships ClassroomMember[]
+}
+
+model Classroom {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  teacherId String
+  teacher   User     @relation("TeacherClassrooms", fields: [teacherId], references: [id], onDelete: Cascade)
+  members   ClassroomMember[]
+  forumPosts ForumPost[]
+  createdAt DateTime @default(now())
+}
+
+model ClassroomMember {
+  id          String    @id @default(uuid())
+  classroomId String
+  userId      String
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime  @default(now())
+
+  @@unique([classroomId, userId])
+}
+
+model Subject {
+  id        String   @id @default(uuid())
+  name      String
+  color     String
+  goalHours Float    @default(10)
+  status    String   @default("not_started")
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions  StudySession[]
+  createdAt DateTime @default(now())
+}
+
+model StudySession {
+  id         String   @id @default(uuid())
+  date       DateTime
+  duration   Int
+  difficulty Int
+  notes      String?
+  userId     String
+  subjectId  String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  title      String
+  message    String
+  type       String   @default("info") // info | warning | success | urgent
+  senderId   String
+  sender     User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  recipients NotificationRecipient[]
+  createdAt  DateTime @default(now())
+}
+
+model NotificationRecipient {
+  id             String       @id @default(uuid())
+  notificationId String
+  userId         String
+  readAt         DateTime?
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, userId])
+}
+
+model ForumPost {
+  id              String    @id @default(uuid())
+  title           String
+  content         String
+  topic           String    @default("General")
+  status          String    @default("pending") // pending | approved | rejected
+  pinned          Boolean   @default(false)
+  rejectionReason String?
+  authorId        String
+  classroomId     String
+  author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  classroom       Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  replies         ForumReply[]
+  createdAt       DateTime  @default(now())
+}
+
+model ForumReply {
+  id        String    @id @default(uuid())
+  content   String
+  authorId  String
+  postId    String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post      ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+}
+
+model DirectMessage {
+  id         String   @id @default(uuid())
+  content    String
+  isRead     Boolean  @default(false)
+  senderId   String
+  receiverId String
+  sender     User     @relation("SentMessages",   fields: [senderId],   references: [id], onDelete: Cascade)
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
